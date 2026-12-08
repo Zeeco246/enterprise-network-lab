@@ -4,12 +4,6 @@
 
 A small enterprise branch network built from scratch in Cisco Packet Tracer: three segmented user networks, dynamic routing between sites, and traffic filtering — with remote access locked down to SSH from the management network only.
 
-Built to demonstrate the core skills for a Network Engineer role: switching and VLAN design, inter-VLAN routing, OSPF, ACLs, device hardening, and systematic verification.
-
-> **Interview note:** This lab was built in preparation for the AT&T Technology Development Program — Network Engineer final interview.
-
----
-
 ## What this lab does
 
 - Splits staff, guest, and management users onto separate VLANs
@@ -70,7 +64,7 @@ One physical port on Router 1 (Gi0/0) split into three subinterfaces, each the g
 - Gi0/0.30 — 192.168.30.1
 
 ### 3. Dynamic routing — OSPF Area 0
-OSPF between Router 1 and Router 2, with passive interfaces facing the PCs so no OSPF hellos are sent to end hosts.
+OSPF between Router 1 and Router 2, with passive interfaces facing the PCs.
 
 Router 1 learns `172.16.1.0/24` via OSPF. Router 2 learns the three `192.168.x.0/24` networks the same way.
 
@@ -83,12 +77,8 @@ Extended ACLs applied **inbound** on the staff and guest subinterfaces on Router
 | Guest | Pings to its gateway | Staff, Management, and Server networks |
 | Management | Everything | Nothing |
 
-**Why the echo-reply line matters:** ACLs don't track conversations. Each staff and guest ACL also permits ICMP echo-reply back to the management network. Without it, the management PC couldn't ping staff or guest PCs — even though management itself is unrestricted — because the reply is checked inbound on the staff/guest subinterface.
-
 ### 5. Secure remote access — SSHv2 only
 SSH version 2 on all three network devices, with local usernames and encrypted passwords, limited to the management network (`192.168.30.0/24`) via an access-class on the VTY lines. Telnet is disabled — `transport input ssh` only.
-
-> **Security note:** All passwords in `configs/` are placeholders (`<CHANGE-ME>`). Replace them with your own before use, and never commit real credentials.
 
 ## Files in this repo
 
@@ -96,16 +86,13 @@ SSH version 2 on all three network devices, with local usernames and encrypted p
 .
 ├── README.md
 ├── configs/
-│   ├── switch1-2960.txt      # VLANs, trunk, SVI, SSH
-│   ├── router1-2911.txt      # ROAS, OSPF, ACLs, SSH
-│   └── router2-2911.txt      # OSPF, server gateway, SSH
-├── docs/
-│   ├── topology.md           # Diagram, devices, cabling
-│   ├── access-policy.md      # ACL policy explained
-│   ├── verification.md       # Test plan and show commands
-│   └── troubleshooting.md    # Two real issues hit during the build
-└── screenshots/
-    └── README.md             # Screenshots to add — see below
+│   ├── switch1-2960.txt
+│   ├── router1-2911.txt
+│   └── router2-2911.txt
+└── docs/
+    ├── topology.md
+    ├── access-policy.md
+    └── verification.md
 ```
 
 ## Verification — what was tested
@@ -125,27 +112,10 @@ SSH version 2 on all three network devices, with local usernames and encrypted p
 
 Full commands and expected output are in [`docs/verification.md`](docs/verification.md).
 
-## Troubleshooting
-
-Two real issues from the build — both documented in [`docs/troubleshooting.md`](docs/troubleshooting.md):
-
-1. **SSH key size prompt:** Packet Tracer asked for the key size as a separate prompt instead of accepting it on the command line. Entering `2048` at the prompt generated the key.
-2. **Switch management address:** SSH to Switch 1 timed out until its management interface on VLAN 30 was enabled. `no shutdown` only works in interface configuration mode, so the fix was to enter that mode first.
-
-## Screenshots
-
-Screenshots are being added separately — see [`screenshots/README.md`](screenshots/README.md) for the planned shots:
-
-1. Full topology with green link lights
-2. VLAN and trunk listings from Switch 1
-3. OSPF neighbor and route listings from Router 1
-4. ACL counters showing blocked traffic
-5. Successful SSH login from Management beside a refused attempt from Staff / Guest
-
 ## How to run it
 
 1. Open Cisco Packet Tracer
-2. Recreate the topology in [`docs/topology.md`](docs/topology.md) — or add the `.pkt` file to this repo
+2. Recreate the topology in [`docs/topology.md`](docs/topology.md)
 3. Apply the configs in `configs/` in order: Switch 1, Router 1, Router 2
 4. Set PC/server IPs from the addressing table above
 5. Run the tests in [`docs/verification.md`](docs/verification.md)

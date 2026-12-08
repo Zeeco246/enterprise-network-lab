@@ -1,52 +1,28 @@
-! ============================================================
-! Router 1 - Cisco 2911
-! Enterprise Network Lab: Segmented Branch Network
-! Gi0/0  Router-on-a-Stick: VLAN 10 / 20 / 30 gateways
-! Gi0/1  10.0.0.1/30 to Router 2
-! OSPF Area 0, Extended ACLs, SSHv2 (management only)
-! ============================================================
-! SECURITY: All passwords below are placeholders.
-! Replace <CHANGE-ME> with your own before use.
-! Never commit real credentials to GitHub.
-! ============================================================
-
 hostname R1
-!
 enable secret <CHANGE-ME>
 service password-encryption
-!
-! --- Router-on-a-Stick: Gi0/0 ---
 interface GigabitEthernet0/0
  description Trunk-to-SW1-Gi0/1
  no ip address
  no shutdown
-!
 interface GigabitEthernet0/0.10
  description Staff-VLAN-10
  encapsulation dot1Q 10
  ip address 192.168.10.1 255.255.255.0
  ip access-group STAFF-IN in
-!
 interface GigabitEthernet0/0.20
  description Guest-VLAN-20
  encapsulation dot1Q 20
  ip address 192.168.20.1 255.255.255.0
  ip access-group GUEST-IN in
-!
 interface GigabitEthernet0/0.30
  description Management-VLAN-30
  encapsulation dot1Q 30
  ip address 192.168.30.1 255.255.255.0
-!
-! --- Link to Router 2 ---
 interface GigabitEthernet0/1
  description Link-to-R2-Gi0/0
  ip address 10.0.0.1 255.255.255.252
  no shutdown
-!
-! --- OSPF Area 0 ---
-! Passive interfaces face the PCs — no OSPF hellos
-! are sent to end hosts.
 router ospf 1
  network 192.168.10.0 0.0.0.255 area 0
  network 192.168.20.0 0.0.0.255 area 0
@@ -55,68 +31,28 @@ router ospf 1
  passive-interface GigabitEthernet0/0.10
  passive-interface GigabitEthernet0/0.20
  passive-interface GigabitEthernet0/0.30
-!
-! --- Extended ACLs (applied inbound, see above) ---
-! ACLs do not track conversations. The echo-reply line in
-! each list lets Management ping Staff / Guest: the reply
-! is checked inbound on the Staff / Guest subinterface.
-! Without it, Management could not ping them even though
-! Management itself is unrestricted.
-!
 ip access-list extended STAFF-IN
- remark Allow Staff to server web (HTTP) only
  permit tcp 192.168.10.0 0.0.0.255 host 172.16.1.10 eq 80
- remark Allow Staff to ping the server
  permit icmp 192.168.10.0 0.0.0.255 host 172.16.1.10 echo
- remark Allow echo-reply back to Management (see note above)
  permit icmp 192.168.10.0 0.0.0.255 192.168.30.0 0.0.0.255 echo-reply
- remark Block Staff to Management
  deny ip 192.168.10.0 0.0.0.255 192.168.30.0 0.0.0.255
- remark All other traffic denied by implicit deny
-!
 ip access-list extended GUEST-IN
- remark Allow Guest to ping its gateway
  permit icmp 192.168.20.0 0.0.0.255 host 192.168.20.1 echo
- remark Allow echo-reply back to Management (see note above)
  permit icmp 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255 echo-reply
- remark Block Guest to Staff
  deny ip 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255
- remark Block Guest to Management
  deny ip 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255
- remark Block Guest to Server network
  deny ip 192.168.20.0 0.0.0.255 172.16.1.0 0.0.0.255
- remark All other traffic denied by implicit deny
-!
-! --- SSHv2, management network only ---
 ip domain-name lab.local
-! Packet Tracer quirk: it asks for the key size as a
-! separate prompt instead of accepting it on the command
-! line. Enter 2048 at the prompt.
 crypto key generate rsa modulus 2048
-!
 username netadmin privilege 15 secret <CHANGE-ME>
-!
 ip ssh version 2
-!
 ip access-list standard SSH-ALLOW
  permit 192.168.30.0 0.0.0.255
  deny   any log
-!
 line vty 0 4
  login local
  transport input ssh
  access-class SSH-ALLOW in
-!
 line console 0
  login local
-!
 end
-! --- Verify ---
-! show ip interface brief
-! show ip ospf neighbor
-!   -> R2 (10.0.0.2) should be FULL
-! show ip route
-!   -> should include 172.16.1.0/24 via OSPF
-! show access-lists
-!   -> deny match counters increase on blocked pings
-! show ip ssh
