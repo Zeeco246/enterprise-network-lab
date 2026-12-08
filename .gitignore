@@ -1,0 +1,8 @@
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# Keep the Packet Tracer file if you add it — do NOT ignore *.pkt
+# Never commit real credentials — configs in this repo use <CHANGE-ME> placeholders
